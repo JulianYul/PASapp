@@ -15,6 +15,7 @@ const standardItems: ChecklistItem[] = [
   "backpackFlashlight",
   "backpackRadio",
   "backpackBatteries",
+  "backpackCash",
   "backpackFirstAid",
   "backpackMedication",
   "backpackDocuments",
