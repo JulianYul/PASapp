@@ -227,6 +227,30 @@ main { padding-bottom: 56px; }
 .territory-copy > p:last-child { margin: 8px 0 0; color: var(--pasapp-muted); font-size: 10px; line-height: 1.6; }
 .territory-status { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; color: #69715f; font-size: 9px; font-weight: 700; }
 .territory-pin { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: #dfe3d5; font-size: 17px; }
+
+.space-panel { margin-top: 38px; padding: 24px 28px; border: 1px solid var(--pasapp-border); border-radius: 12px; background: var(--pasapp-surface); }
+.space-heading { margin-bottom: 20px; }
+.preferences-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.preference-field { min-width: 0; }
+.preference-field > label { display: block; margin-bottom: 7px; color: #354032; font-size: 11px; font-weight: 750; }
+.preference-field select {
+  width: 100%; min-height: 42px; padding: 0 10px;
+  border: 1px solid #c8cebd; border-radius: 5px; background: #fbfbf5;
+  color: var(--pasapp-ink); font-size: 11px;
+}
+.territory-chip-list { display: flex; flex-wrap: wrap; gap: 7px; margin: 9px 0 0; padding: 0; list-style: none; }
+.territory-chip-list li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 9px; border-radius: 99px; background: #edf0e6; color: #354032; font-size: 10px; }
+.territory-chip-list button { width: 22px; height: 22px; border: 0; border-radius: 50%; background: #dce2d2; color: #354032; font-size: 15px; cursor: pointer; }
+.risk-preferences { margin: 24px 0 0; padding: 16px; border: 1px solid var(--pasapp-border); border-radius: 8px; }
+.risk-preferences legend { padding: 0 6px; color: #354032; font-size: 11px; font-weight: 750; }
+.risk-preferences > p { margin: 0 0 12px; color: var(--pasapp-muted); font-size: 10px; line-height: 1.5; }
+.risk-preference-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.risk-preference-list label { display: flex; min-height: 38px; align-items: center; gap: 8px; color: #354032; font-size: 10px; cursor: pointer; }
+.risk-preference-list input { width: 17px; height: 17px; accent-color: var(--pasapp-forest); }
+.space-footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 18px; }
+.space-footer p { margin: 0; color: #667064; font-size: 9px; line-height: 1.5; }
+.clear-local-button { min-height: 38px; flex: 0 0 auto; padding: 0 12px; border: 1px solid #c9b8ad; border-radius: 5px; background: #fff9f6; color: #81483f; font-size: 10px; font-weight: 700; cursor: pointer; }
+.clear-local-button:hover { background: #f8ece6; }
 .site-footer { display: flex; min-height: 90px; align-items: center; justify-content: space-between; gap: 22px; border-top: 1px solid var(--pasapp-border); }
 .footer-brand .brand-mark { width: 28px; height: 28px; font-size: 16px; }
 .footer-brand .brand-name { font-size: 17px; }
@@ -308,9 +332,16 @@ main { padding-bottom: 56px; }
   .territory-copy h2 { font-size: 22px; }
   .site-footer { align-items: flex-start; flex-direction: column; gap: 12px; padding: 22px 0 88px; }
   .site-footer p { font-size: 8px; }
+  .space-panel { margin-top: 30px; padding: 18px; }
+  .preferences-grid { grid-template-columns: 1fr; gap: 14px; }
+  .risk-preference-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .risk-preference-list label { font-size: 9px; }
+  .space-footer { align-items: flex-start; flex-direction: column; }
+  .clear-local-button { width: 100%; }
+  .mobile-nav-item { font-size: 7px; }
   .mobile-nav {
     position: fixed; z-index: 10; right: 0; bottom: 0; left: 0;
-    display: grid; grid-template-columns: repeat(4, 1fr); min-height: 64px;
+    display: grid; grid-template-columns: repeat(5, 1fr); min-height: 64px;
     padding: 6px 7px calc(6px + env(safe-area-inset-bottom));
     border-top: 1px solid #d9dbd0; background: #fffefaee; backdrop-filter: blur(12px);
   }
@@ -326,7 +357,7 @@ main { padding-bottom: 56px; }
   body { min-width: 0; background: white; }
   .app-shell { width: 100%; margin: 0; }
   .site-header, .hero-section, .status-banner, .section-block, .guides-panel,
-  .territory-panel, .site-footer, .mobile-nav, .print-list-button {
+  .territory-panel, .space-panel, .site-footer, .mobile-nav, .print-list-button {
     display: none !important;
   }
   .content-grid { display: block; padding: 0; }
