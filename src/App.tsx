@@ -355,9 +355,17 @@ export default function App() {
         <section className="status-banner" aria-label={t("dataStatus")}>
           <span className="status-icon" aria-hidden="true">i</span>
           <p><strong>{t("statusTitle")}</strong> {isOnline ? t("statusText") : t("offlineStatusText")}</p>
-          <a href="https://www.112rmurcia.es/" target="_blank" rel="noreferrer">
-            {t("officialChannel")} <span aria-hidden="true">↗</span>
-          </a>
+          <div className="status-source-links" aria-label={t("officialSources")}>
+            <a href="https://www.112rmurcia.es/" target="_blank" rel="noreferrer">
+              {t("official112Short")} <span aria-hidden="true">↗</span>
+            </a>
+            <a href="https://www.aemet.es/es/eltiempo/prediccion/avisos?k=mur&p=" target="_blank" rel="noreferrer">
+              {t("aemetWarnings")} <span aria-hidden="true">↗</span>
+            </a>
+            <a href="https://webinfantil.proteccioncivil.es/recomendaciones" target="_blank" rel="noreferrer">
+              {t("civilProtectionGuidance")} <span aria-hidden="true">↗</span>
+            </a>
+          </div>
         </section>
 
         <section className="section-block" aria-labelledby="start-title">
