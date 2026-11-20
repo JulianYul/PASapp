@@ -1,50 +1,55 @@
 # PASapp
 
-Base inicial de la PWA multiplataforma de PASapp (React, TypeScript y Vite). La estructura está preparada para ES/EN y una capa visual responsive; los textos y tokens actuales son provisionales.
+Plataforma de Autoprotección y Seguridad Ciudadana para la Región de Murcia.
+
+## Aplicación
+
+PASapp es una PWA pública de React, TypeScript y Vite. El primer MVP funciona como aplicación estática: no requiere una cuenta, no inicializa el SDK de Firebase y no lee ni escribe datos en Firestore. Las alertas en tiempo real, recursos territoriales y administración no se muestran hasta disponer de integraciones y datos validados.
+
+La app guarda la lista personal de preparación solo en el almacenamiento local del navegador.
 
 ## Requisitos locales
 
-- Node.js 24.22.3 (`.nvmrc`).
-- npm.
-- JDK 21 o posterior para el emulador de Firestore.
+- Node.js 24.22.3 (versión fijada en `.nvmrc`)
+- npm
 
-El proyecto fija el CLI de Firebase como dependencia local. No requiere iniciar sesión en Firebase para ejecutar los emuladores.
-
-## Instalar
+## Desarrollo
 
 ```powershell
 npm ci
-Copy-Item .env.example .env.local
-```
-
-`.env.local` apunta exclusivamente al proyecto de emulación `demo-pasapp`. No guardes configuración de producción en ese archivo.
-
-## Desarrollo local
-
-En una terminal, inicia Authentication, Firestore y Emulator UI:
-
-```powershell
-npm run emulators
-```
-
-La interfaz local se abre en <http://127.0.0.1:4000>. En otra terminal:
-
-```powershell
 npm run dev
 ```
 
-El servidor de Vite escucha solo en `127.0.0.1`. En desarrollo, la app exige `VITE_FIREBASE_TARGET=emulator`, el proyecto `demo-pasapp` y los hosts locales exactos; si falta o no coincide algún valor, se detiene antes de inicializar Firebase. No hay fallback a producción.
+El servidor local escucha solo en `127.0.0.1`. No se necesita `.env.local` ni configuración de Firebase para usar la aplicación pública.
 
-## Pruebas de reglas
+## Compilar y previsualizar
 
 ```powershell
+npm run build
+npm run preview
+```
+
+La compilación genera el sitio estático en `dist/`. Vite PWA prepara el service worker para mantener los recursos esenciales de la aplicación disponibles sin conexión. Los datos mostrados localmente no equivalen a alertas actuales ni a recursos operativos.
+
+## Firebase Emulator Suite
+
+El scaffold conserva Firebase Authentication y Firestore Emulator para desarrollar y probar reglas en el proyecto aislado `demo-pasapp`.
+
+```powershell
+npm run emulators
 npm run test:rules
 ```
 
-El comando inicia y cierra los emuladores con el ID `demo-pasapp`. Comprueba que usuarios anónimos y autenticados no puedan leer ni escribir en Firestore. Crea un usuario temporal únicamente en el emulador de Authentication. No consulta ni modifica Firebase remoto.
+Las reglas de Firestore deben seguir denegando todo acceso hasta que haya una matriz de permisos aprobada y una batería de pruebas positiva y negativa. No ejecutes pruebas contra un proyecto real.
 
-## Configuración de producción
+## Firebase Hosting
 
-La app solo acepta producción en un build de producción y exige `VITE_FIREBASE_TARGET=production` junto al ID `pasapp-7f3c91` y la configuración de una app web. Usa `.env.production.local` para esos valores; nunca uses esa configuración al ejecutar pruebas. `.env.production.example` muestra los nombres esperados, sin credenciales reales.
+`firebase.json` publica únicamente `dist/` en Firebase Hosting y redirige rutas de la SPA a `index.html`. La configuración no despliega Firestore, Authentication, Functions ni otros servicios.
 
-No hay configuración de Firebase Hosting ni comando de despliegue en este scaffold.
+Para preparar un despliegue:
+
+1. Ejecutar `npm run build`.
+2. Revisar el contenido de `dist/` y el destino de Firebase.
+3. Publicar solo Hosting, con aprobación explícita del usuario.
+
+No configures despliegue automático a producción. No actives facturación, Cloud Functions ni servicios de pago.
