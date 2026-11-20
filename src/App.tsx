@@ -221,6 +221,26 @@ export default function App() {
     setPreferences(defaultPreferences);
   };
 
+  const exportLocalData = () => {
+    const exportData = {
+      app: "PASapp",
+      formatVersion: 1,
+      exportedAt: new Date().toISOString(),
+      storageScope: "This file contains data saved locally on this device only.",
+      backpack: items,
+      preferences,
+    };
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `pasapp-local-data-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">{t("skipToContent")}</a>
@@ -555,9 +575,14 @@ export default function App() {
 
           <div className="space-footer">
             <p>{t("localPreferencesNote")}</p>
-            <button className="clear-local-button" type="button" onClick={clearLocalData}>
-              {t("clearLocalData")}
-            </button>
+            <div className="privacy-actions">
+              <button className="export-local-button" type="button" onClick={exportLocalData}>
+                {t("exportLocalData")}
+              </button>
+              <button className="clear-local-button" type="button" onClick={clearLocalData}>
+                {t("clearLocalData")}
+              </button>
+            </div>
           </div>
         </section>
       </main>
