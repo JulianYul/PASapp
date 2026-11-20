@@ -344,7 +344,7 @@ export default function App() {
 
         <section className="status-banner" aria-label={t("dataStatus")}>
           <span className="status-icon" aria-hidden="true">i</span>
-          <p><strong>{t("statusTitle")}</strong> {t("statusText")}</p>
+          <p><strong>{t("statusTitle")}</strong> {isOnline ? t("statusText") : t("offlineStatusText")}</p>
           <a href="https://www.112rmurcia.es/" target="_blank" rel="noreferrer">
             {t("officialChannel")} <span aria-hidden="true">↗</span>
           </a>
