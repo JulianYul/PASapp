@@ -1,31 +1,109 @@
-import { useEffect } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+
+type ChecklistItem = { id: string; label: string; done: boolean };
+
+const storageKey = "pasapp.backpack.v1";
+
+function readChecklist(): ChecklistItem[] {
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (!saved) return [];
+    const parsed: unknown = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is ChecklistItem =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof item.id === "string" &&
+        typeof item.label === "string" &&
+        typeof item.done === "boolean",
+    );
+  } catch {
+    return [];
+  }
+}
 
 export default function App() {
   const { i18n, t } = useTranslation();
   const language = i18n.resolvedLanguage === "en" ? "en" : "es";
+  const [items, setItems] = useState<ChecklistItem[]>(readChecklist);
+  const [newItem, setNewItem] = useState("");
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(items));
+    } catch {
+      // The checklist remains usable for this session if browser storage is unavailable.
+    }
+  }, [items]);
+
+  useEffect(() => {
+    const updateOnline = () => setIsOnline(navigator.onLine);
+    window.addEventListener("online", updateOnline);
+    window.addEventListener("offline", updateOnline);
+    return () => {
+      window.removeEventListener("online", updateOnline);
+      window.removeEventListener("offline", updateOnline);
+    };
+  }, []);
+
   const toggleLanguage = () => {
     void i18n.changeLanguage(language === "es" ? "en" : "es");
   };
 
+  const addItem = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const label = newItem.trim();
+    if (!label) return;
+    setItems((current) => [
+      ...current,
+      { id: crypto.randomUUID(), label, done: false },
+    ]);
+    setNewItem("");
+  };
+
+  const toggleItem = (id: string) => {
+    setItems((current) =>
+      current.map((item) =>
+        item.id === id ? { ...item, done: !item.done } : item,
+      ),
+    );
+  };
+
+  const removeItem = (id: string) => {
+    setItems((current) => current.filter((item) => item.id !== id));
+  };
+
   return (
-    <main className="min-h-svh bg-canvas px-4 py-5 text-ink sm:px-6 sm:py-8">
-      <div className="mx-auto flex min-h-[calc(100svh-2.5rem)] w-full max-w-3xl flex-col sm:min-h-[calc(100svh-4rem)]">
-        <header className="flex items-center justify-between gap-4">
-          <a
-            className="rounded-md text-lg font-semibold tracking-tight text-ink no-underline"
-            href="/"
-            aria-label={t("appName")}
-          >
-            {t("appName")}
-          </a>
+    <div className="app-shell">
+      <a className="skip-link" href="#main-content">{t("skipToContent")}</a>
+
+      <header className="site-header">
+        <a className="brand" href="#inicio" aria-label={t("appName")}>
+          <span className="brand-mark" aria-hidden="true">P</span>
+          <span className="brand-name">PAS<span>app</span></span>
+        </a>
+
+        <nav className="desktop-nav" aria-label={t("mainNavigation")}>
+          <a className="nav-link active" href="#inicio">{t("navHome")}</a>
+          <a className="nav-link" href="#guias">{t("navGuides")}</a>
+          <a className="nav-link" href="#mochila">{t("navBackpack")}</a>
+          <a className="nav-link" href="#territorio">{t("navTerritory")}</a>
+        </nav>
+
+        <div className="header-actions">
+          <span className={`connection-pill ${isOnline ? "online" : "offline"}`}>
+            <span className="connection-dot" aria-hidden="true" />
+            {isOnline ? t("connected") : t("offline")}
+          </span>
           <button
-            className="min-h-11 min-w-14 rounded-full border border-border bg-surface px-4 text-sm font-semibold text-ink transition hover:border-focus"
+            className="language-button"
             type="button"
             onClick={toggleLanguage}
             aria-label={t("languageSwitch")}
@@ -33,25 +111,211 @@ export default function App() {
           >
             {language === "es" ? "EN" : "ES"}
           </button>
-        </header>
+          <a className="emergency-button" href="tel:112">
+            <span aria-hidden="true">112</span>
+            <span>{t("call112")}</span>
+          </a>
+        </div>
+      </header>
 
-        <section className="my-auto py-12" aria-labelledby="scaffold-title">
-          <div className="rounded-3xl border border-border bg-surface p-6 shadow-sm sm:p-10">
-            <p className="mb-3 text-sm font-medium uppercase tracking-[0.12em] text-muted">
-              {t("scaffoldLabel")}
-            </p>
-            <h1
-              id="scaffold-title"
-              className="text-3xl font-semibold tracking-tight sm:text-4xl"
-            >
-              {t("appName")}
-            </h1>
-            <p className="mt-4 max-w-prose text-base leading-7 text-muted">
-              {t("pendingContent")}
-            </p>
+      <main id="main-content">
+        <section className="hero-section" id="inicio" aria-labelledby="hero-title">
+          <div className="hero-copy">
+            <p className="eyebrow"><span className="eyebrow-line" />{t("heroEyebrow")}</p>
+            <h1 id="hero-title">{t("heroTitle")}<span>{t("heroAccent")}</span></h1>
+            <p className="hero-description">{t("heroDescription")}</p>
+            <div className="hero-actions">
+              <a className="button button-light" href="#guias">
+                {t("exploreGuides")} <span aria-hidden="true">↗</span>
+              </a>
+              <a className="text-link hero-secondary" href="#mochila">{t("prepareToday")}</a>
+            </div>
+            <p className="hero-note"><span aria-hidden="true">✳</span> {t("heroNote")}</p>
+          </div>
+
+          <aside className="hero-emergency" aria-labelledby="emergency-title">
+            <div className="emergency-orbit orbit-one" aria-hidden="true" />
+            <div className="emergency-orbit orbit-two" aria-hidden="true" />
+            <div className="emergency-content">
+              <span className="emergency-kicker">{t("emergencyKicker")}</span>
+              <div className="emergency-number" aria-hidden="true">112</div>
+              <h2 id="emergency-title">{t("emergencyTitle")}</h2>
+              <p>{t("emergencyText")}</p>
+              <a className="button button-emergency" href="tel:112">
+                {t("callEmergency")} <span aria-hidden="true">↗</span>
+              </a>
+              <span className="emergency-caption">{t("not112Service")}</span>
+            </div>
+            <span className="emergency-coordinate" aria-hidden="true">37°59′N · 1°08′W</span>
+          </aside>
+        </section>
+
+        <section className="status-banner" aria-label={t("dataStatus")}>
+          <span className="status-icon" aria-hidden="true">i</span>
+          <p><strong>{t("statusTitle")}</strong> {t("statusText")}</p>
+          <a href="https://www.112rmurcia.es/" target="_blank" rel="noreferrer">
+            {t("officialChannel")} <span aria-hidden="true">↗</span>
+          </a>
+        </section>
+
+        <section className="section-block" aria-labelledby="start-title">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow eyebrow-dark">{t("startEyebrow")}</p>
+              <h2 id="start-title">{t("startTitle")}</h2>
+            </div>
+            <p className="section-aside">{t("startDescription")}</p>
+          </div>
+
+          <div className="action-grid">
+            <a className="action-card action-card-featured" href="#mochila">
+              <span className="card-index">01 / {t("actionLabel")}</span>
+              <span className="action-icon icon-olive" aria-hidden="true">✓</span>
+              <h3>{t("actionPrepare")}</h3>
+              <p>{t("actionPrepareText")}</p>
+              <span className="card-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a className="action-card" href="#guias">
+              <span className="card-index">02 / {t("actionLabel")}</span>
+              <span className="action-icon icon-sand" aria-hidden="true">≡</span>
+              <h3>{t("actionGuides")}</h3>
+              <p>{t("actionGuidesText")}</p>
+              <span className="card-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a className="action-card action-card-muted" href="#territorio">
+              <span className="card-index">03 / {t("actionLabel")}</span>
+              <span className="action-icon icon-blue" aria-hidden="true">⌖</span>
+              <h3>{t("actionTerritory")}</h3>
+              <p>{t("actionTerritoryText")}</p>
+              <span className="coming-label">{t("comingSoon")}</span>
+            </a>
           </div>
         </section>
-      </div>
-    </main>
+
+        <section className="content-grid">
+          <div className="guides-panel" id="guias" aria-labelledby="guides-title">
+            <div className="section-heading compact-heading">
+              <div>
+                <p className="eyebrow eyebrow-dark">{t("guidesEyebrow")}</p>
+                <h2 id="guides-title">{t("guidesTitle")}</h2>
+              </div>
+              <span className="section-count">01 — 03</span>
+            </div>
+
+            <article className="guide-feature">
+              <div className="guide-symbol" aria-hidden="true">
+                <span>112</span><i />
+              </div>
+              <div className="guide-copy">
+                <span className="guide-category">{t("guideCategory")}</span>
+                <h3>{t("guideCallTitle")}</h3>
+                <p>{t("guideCallText")}</p>
+                <a
+                  className="text-link"
+                  href="https://www.112rmurcia.es/articulo/preguntas-frecuentes"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t("readOfficialGuide")} <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </article>
+
+            <div className="guide-list">
+              <div className="guide-list-item">
+                <span className="guide-list-number">02</span>
+                <div><h3>{t("guideFloodTitle")}</h3><p>{t("verifiedContentPending")}</p></div>
+                <span className="guide-lock" aria-label={t("comingSoon")}>↗</span>
+              </div>
+              <div className="guide-list-item">
+                <span className="guide-list-number">03</span>
+                <div><h3>{t("guideFirstAidTitle")}</h3><p>{t("verifiedContentPending")}</p></div>
+                <span className="guide-lock" aria-label={t("comingSoon")}>↗</span>
+              </div>
+            </div>
+            <p className="source-note">{t("sourceConsulted")}</p>
+          </div>
+
+          <aside className="backpack-panel" id="mochila" aria-labelledby="backpack-title">
+            <div className="backpack-topline">
+              <span className="backpack-badge">{t("savedOnDevice")}</span>
+              <span className="backpack-count">{items.filter((item) => item.done).length}/{items.length}</span>
+            </div>
+            <p className="eyebrow backpack-eyebrow">{t("backpackEyebrow")}</p>
+            <h2 id="backpack-title">{t("backpackTitle")}</h2>
+            <p className="backpack-description">{t("backpackDescription")}</p>
+
+            {items.length > 0 ? (
+              <ul className="checklist">
+                {items.map((item) => (
+                  <li className={item.done ? "checklist-item is-done" : "checklist-item"} key={item.id}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={item.done}
+                        onChange={() => toggleItem(item.id)}
+                      />
+                      <span className="custom-checkbox" aria-hidden="true">{item.done ? "✓" : ""}</span>
+                      <span>{item.label}</span>
+                    </label>
+                    <button
+                      className="remove-item"
+                      type="button"
+                      onClick={() => removeItem(item.id)}
+                      aria-label={t("removeItem", { item: item.label })}
+                    >×</button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="checklist-empty">{t("checklistEmpty")}</p>
+            )}
+
+            <form className="add-item-form" onSubmit={addItem}>
+              <label className="visually-hidden" htmlFor="new-backpack-item">{t("newItemLabel")}</label>
+              <input
+                id="new-backpack-item"
+                value={newItem}
+                onChange={(event) => setNewItem(event.target.value)}
+                placeholder={t("newItemPlaceholder")}
+                maxLength={80}
+              />
+              <button type="submit" aria-label={t("addItem")}>+</button>
+            </form>
+            <p className="local-note"><span aria-hidden="true">⌑</span> {t("localStorageNote")}</p>
+          </aside>
+        </section>
+
+        <section className="territory-panel" id="territorio" aria-labelledby="territory-title">
+          <div className="territory-copy">
+            <p className="eyebrow eyebrow-dark">{t("territoryEyebrow")}</p>
+            <h2 id="territory-title">{t("territoryTitle")}</h2>
+            <p>{t("territoryDescription")}</p>
+          </div>
+          <div className="territory-status">
+            <span className="territory-pin" aria-hidden="true">⌖</span>
+            <span>{t("territoryStatus")}</span>
+          </div>
+        </section>
+      </main>
+
+      <footer className="site-footer">
+        <a className="brand footer-brand" href="#inicio">
+          <span className="brand-mark" aria-hidden="true">P</span>
+          <span className="brand-name">PAS<span>app</span></span>
+        </a>
+        <p>{t("footerDisclaimer")}</p>
+        <a href="https://www.112rmurcia.es/" target="_blank" rel="noreferrer">
+          {t("official112")} <span aria-hidden="true">↗</span>
+        </a>
+      </footer>
+
+      <nav className="mobile-nav" aria-label={t("mainNavigation")}>
+        <a className="mobile-nav-item active" href="#inicio"><span aria-hidden="true">⌂</span>{t("navHome")}</a>
+        <a className="mobile-nav-item" href="#guias"><span aria-hidden="true">≡</span>{t("navGuides")}</a>
+        <a className="mobile-nav-item" href="#mochila"><span aria-hidden="true">✓</span>{t("navBackpack")}</a>
+        <a className="mobile-nav-item" href="#territorio"><span aria-hidden="true">⌖</span>{t("navTerritory")}</a>
+      </nav>
+    </div>
   );
 }
