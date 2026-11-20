@@ -30,6 +30,68 @@ const standardItems: ChecklistItem[] = [
 
 const storageKey = "pasapp.backpack.v1";
 
+const preferencesStorageKey = "pasapp.preferences.v1";
+const municipalities = [
+  "Abanilla", "Abarán", "Águilas", "Albudeite", "Alcantarilla", "Aledo",
+  "Alguazas", "Alhama de Murcia", "Archena", "Beniel", "Blanca", "Bullas",
+  "Calasparra", "Campos del Río", "Caravaca de la Cruz", "Cartagena",
+  "Cehegín", "Ceutí", "Cieza", "Fortuna", "Fuente Álamo de Murcia", "Jumilla",
+  "La Unión", "Las Torres de Cotillas", "Librilla", "Lorca", "Lorquí",
+  "Los Alcázares", "Mazarrón", "Molina de Segura", "Moratalla", "Mula",
+  "Murcia", "Ojós", "Pliego", "Puerto Lumbreras", "Ricote", "San Javier",
+  "San Pedro del Pinatar", "Santomera", "Torre-Pacheco", "Totana", "Ulea",
+  "Villanueva del Río Segura", "Yecla",
+] as const;
+
+const riskTypeIds = [
+  "flood", "fire", "weather", "earthquake", "general", "prevention",
+] as const;
+
+type UserPreferences = {
+  primaryMunicipality: string;
+  interestMunicipalities: string[];
+  riskTypes: string[];
+};
+
+const defaultPreferences: UserPreferences = {
+  primaryMunicipality: "",
+  interestMunicipalities: [],
+  riskTypes: [],
+};
+
+function readPreferences(): UserPreferences {
+  try {
+    const saved = localStorage.getItem(preferencesStorageKey);
+    if (!saved) return defaultPreferences;
+    const parsed: unknown = JSON.parse(saved);
+    if (typeof parsed !== "object" || parsed === null) return defaultPreferences;
+    const value = parsed as Record<string, unknown>;
+    return {
+      primaryMunicipality:
+        typeof value.primaryMunicipality === "string" &&
+        municipalities.includes(value.primaryMunicipality as (typeof municipalities)[number])
+          ? value.primaryMunicipality
+          : "",
+      interestMunicipalities: Array.isArray(value.interestMunicipalities)
+        ? value.interestMunicipalities.filter(
+            (place): place is string =>
+              typeof place === "string" &&
+              municipalities.includes(place as (typeof municipalities)[number]),
+          )
+        : [],
+      riskTypes: Array.isArray(value.riskTypes)
+        ? value.riskTypes.filter(
+            (risk): risk is string =>
+              typeof risk === "string" &&
+              riskTypeIds.includes(risk as (typeof riskTypeIds)[number]),
+          )
+        : [],
+    };
+  } catch {
+    return defaultPreferences;
+  }
+}
+
 function readChecklist(): ChecklistItem[] {
   try {
     const saved = localStorage.getItem(storageKey);
@@ -55,6 +117,8 @@ export default function App() {
   const language = i18n.resolvedLanguage === "en" ? "en" : "es";
   const [items, setItems] = useState<ChecklistItem[]>(readChecklist);
   const [newItem, setNewItem] = useState("");
+  const [preferences, setPreferences] = useState<UserPreferences>(readPreferences);
+  const [interestMunicipality, setInterestMunicipality] = useState("");
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   useEffect(() => {
@@ -68,6 +132,14 @@ export default function App() {
       // The checklist remains usable for this session if browser storage is unavailable.
     }
   }, [items]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(preferencesStorageKey, JSON.stringify(preferences));
+    } catch {
+      // Preferences remain usable for this session if browser storage is unavailable.
+    }
+  }, [preferences]);
 
   useEffect(() => {
     const updateOnline = () => setIsOnline(navigator.onLine);
@@ -106,6 +178,49 @@ export default function App() {
     setItems((current) => current.filter((item) => item.id !== id));
   };
 
+  const addInterestMunicipality = (municipality: string) => {
+    setInterestMunicipality("");
+    if (!municipality) return;
+    setPreferences((current) => {
+      if (
+        municipality === current.primaryMunicipality ||
+        current.interestMunicipalities.includes(municipality)
+      ) {
+        return current;
+      }
+      return {
+        ...current,
+        interestMunicipalities: [...current.interestMunicipalities, municipality],
+      };
+    });
+  };
+
+  const removeInterestMunicipality = (municipality: string) => {
+    setPreferences((current) => ({
+      ...current,
+      interestMunicipalities: current.interestMunicipalities.filter(
+        (place) => place !== municipality,
+      ),
+    }));
+  };
+
+  const toggleRiskType = (riskType: string) => {
+    setPreferences((current) => ({
+      ...current,
+      riskTypes: current.riskTypes.includes(riskType)
+        ? current.riskTypes.filter((risk) => risk !== riskType)
+        : [...current.riskTypes, riskType],
+    }));
+  };
+
+  const clearLocalData = () => {
+    if (!window.confirm(t("confirmClearLocalData"))) return;
+    localStorage.removeItem(storageKey);
+    localStorage.removeItem(preferencesStorageKey);
+    setItems([]);
+    setPreferences(defaultPreferences);
+  };
+
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">{t("skipToContent")}</a>
@@ -121,6 +236,7 @@ export default function App() {
           <a className="nav-link" href="#guias">{t("navGuides")}</a>
           <a className="nav-link" href="#mochila">{t("navBackpack")}</a>
           <a className="nav-link" href="#territorio">{t("navTerritory")}</a>
+          <a className="nav-link" href="#mi-espacio">{t("navSpace")}</a>
         </nav>
 
         <div className="header-actions">
@@ -350,6 +466,100 @@ export default function App() {
             <span>{t("territoryStatus")}</span>
           </div>
         </section>
+
+        <section className="space-panel" id="mi-espacio" aria-labelledby="space-title">
+          <div className="section-heading space-heading">
+            <div>
+              <p className="eyebrow eyebrow-dark">{t("spaceEyebrow")}</p>
+              <h2 id="space-title">{t("spaceTitle")}</h2>
+            </div>
+            <p className="section-aside">{t("spaceDescription")}</p>
+          </div>
+
+          <div className="preferences-grid">
+            <div className="preference-field">
+              <label htmlFor="primary-municipality">{t("primaryMunicipality")}</label>
+              <select
+                id="primary-municipality"
+                value={preferences.primaryMunicipality}
+                onChange={(event) =>
+                  setPreferences((current) => ({
+                    ...current,
+                    primaryMunicipality: event.target.value,
+                    interestMunicipalities: current.interestMunicipalities.filter(
+                      (place) => place !== event.target.value,
+                    ),
+                  }))
+                }
+              >
+                <option value="">{t("chooseMunicipality")}</option>
+                {municipalities.map((municipality) => (
+                  <option key={municipality} value={municipality}>{municipality}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="preference-field">
+              <label htmlFor="interest-municipality">{t("interestMunicipalities")}</label>
+              <div className="interest-add-row">
+                <select
+                  id="interest-municipality"
+                  value={interestMunicipality}
+                  onChange={(event) => addInterestMunicipality(event.target.value)}
+                >
+                  <option value="">{t("chooseMunicipality")}</option>
+                  {municipalities
+                    .filter(
+                      (municipality) =>
+                        municipality !== preferences.primaryMunicipality &&
+                        !preferences.interestMunicipalities.includes(municipality),
+                    )
+                    .map((municipality) => (
+                      <option key={municipality} value={municipality}>{municipality}</option>
+                    ))}
+                </select>
+              </div>
+              {preferences.interestMunicipalities.length > 0 && (
+                <ul className="territory-chip-list">
+                  {preferences.interestMunicipalities.map((municipality) => (
+                    <li key={municipality}>
+                      <span>{municipality}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeInterestMunicipality(municipality)}
+                        aria-label={t("removeMunicipality", { municipality })}
+                      >×</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+
+          <fieldset className="risk-preferences">
+            <legend>{t("notificationTopics")}</legend>
+            <p>{t("notificationsNotActive")}</p>
+            <div className="risk-preference-list">
+              {riskTypeIds.map((riskType) => (
+                <label key={riskType}>
+                  <input
+                    type="checkbox"
+                    checked={preferences.riskTypes.includes(riskType)}
+                    onChange={() => toggleRiskType(riskType)}
+                  />
+                  <span>{t(`riskType_${riskType}`)}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="space-footer">
+            <p>{t("localPreferencesNote")}</p>
+            <button className="clear-local-button" type="button" onClick={clearLocalData}>
+              {t("clearLocalData")}
+            </button>
+          </div>
+        </section>
       </main>
 
       <footer className="site-footer">
@@ -368,6 +578,7 @@ export default function App() {
         <a className="mobile-nav-item" href="#guias"><span aria-hidden="true">≡</span>{t("navGuides")}</a>
         <a className="mobile-nav-item" href="#mochila"><span aria-hidden="true">✓</span>{t("navBackpack")}</a>
         <a className="mobile-nav-item" href="#territorio"><span aria-hidden="true">⌖</span>{t("navTerritory")}</a>
+        <a className="mobile-nav-item" href="#mi-espacio"><span aria-hidden="true">◌</span>{t("navSpace")}</a>
       </nav>
     </div>
   );
