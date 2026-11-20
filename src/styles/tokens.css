@@ -211,6 +211,16 @@ main { padding-bottom: 56px; }
 .add-item-form button { width: 40px; border: 0; border-radius: 5px; background: var(--pasapp-forest); color: white; font-size: 21px; cursor: pointer; }
 .local-note { margin: 12px 0 0; color: #737b69; font-size: 8px; }
 .local-note span { font-size: 12px; }
+
+.print-list-button {
+  min-height: 38px; margin-top: 6px; padding: 0 12px;
+  border: 1px solid #aeb79f; border-radius: 5px;
+  background: #f8f8f1; color: #354032; font-size: 10px;
+  font-weight: 750; cursor: pointer;
+}
+.print-list-button:hover { background: white; }
+.backpack-source { margin: 8px 0 0; color: #667064; font-size: 8px; line-height: 1.5; }
+.backpack-source a { color: var(--pasapp-forest); font-weight: 750; text-underline-offset: 3px; }
 .territory-panel { display: flex; align-items: center; justify-content: space-between; gap: 28px; margin-top: 70px; padding: 24px 28px; border: 1px dashed #c7c9bb; border-radius: 12px; background: #edede6; }
 .territory-copy { max-width: 650px; }
 .territory-copy h2 { font-size: 24px; }
@@ -310,4 +320,22 @@ main { padding-bottom: 56px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+@media print {
+  body { min-width: 0; background: white; }
+  .app-shell { width: 100%; margin: 0; }
+  .site-header, .hero-section, .status-banner, .section-block, .guides-panel,
+  .territory-panel, .site-footer, .mobile-nav, .print-list-button {
+    display: none !important;
+  }
+  .content-grid { display: block; padding: 0; }
+  .backpack-panel { padding: 0; border: 0; border-radius: 0; background: white; color: black; }
+  .checklist { max-height: none; overflow: visible; }
+  .checklist-item label { color: black; font-size: 12px; }
+  .checklist-item label input {
+    position: static; width: 16px; height: 16px; opacity: 1; appearance: auto;
+  }
+  .checklist-item label .custom-checkbox, .remove-item, .add-item-form { display: none; }
+  .local-note, .backpack-source { color: #333; font-size: 10px; }
 }
