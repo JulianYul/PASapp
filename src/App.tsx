@@ -47,6 +47,11 @@ const riskTypeIds = [
   "flood", "fire", "weather", "earthquake", "general", "prevention",
 ] as const;
 
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+};
+
 type UserPreferences = {
   primaryMunicipality: string;
   interestMunicipalities: string[];
@@ -119,6 +124,7 @@ export default function App() {
   const [newItem, setNewItem] = useState("");
   const [preferences, setPreferences] = useState<UserPreferences>(readPreferences);
   const [interestMunicipality, setInterestMunicipality] = useState("");
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   useEffect(() => {
@@ -148,6 +154,20 @@ export default function App() {
     return () => {
       window.removeEventListener("online", updateOnline);
       window.removeEventListener("offline", updateOnline);
+    };
+  }, []);
+
+  useEffect(() => {
+    const captureInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    const clearInstallPrompt = () => setInstallPrompt(null);
+    window.addEventListener("beforeinstallprompt", captureInstallPrompt);
+    window.addEventListener("appinstalled", clearInstallPrompt);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", captureInstallPrompt);
+      window.removeEventListener("appinstalled", clearInstallPrompt);
     };
   }, []);
 
@@ -219,6 +239,16 @@ export default function App() {
     localStorage.removeItem(preferencesStorageKey);
     setItems([]);
     setPreferences(defaultPreferences);
+  };
+
+  const installApp = async () => {
+    if (!installPrompt) return;
+    try {
+      await installPrompt.prompt();
+      await installPrompt.userChoice;
+    } finally {
+      setInstallPrompt(null);
+    }
   };
 
   const exportLocalData = () => {
@@ -576,6 +606,11 @@ export default function App() {
           <div className="space-footer">
             <p>{t("localPreferencesNote")}</p>
             <div className="privacy-actions">
+              {installPrompt && (
+                <button className="install-local-button" type="button" onClick={() => void installApp()}>
+                  {t("installApp")}
+                </button>
+              )}
               <button className="export-local-button" type="button" onClick={exportLocalData}>
                 {t("exportLocalData")}
               </button>
