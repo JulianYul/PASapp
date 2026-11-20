@@ -207,6 +207,14 @@ main { padding-bottom: 56px; }
 .checklist-empty { display: grid; min-height: 63px; place-items: center start; color: #6a735f; font-size: 10px; }
 .add-item-form { display: flex; gap: 8px; }
 .add-item-form input { min-width: 0; height: 40px; flex: 1; padding: 0 11px; border: 1px solid #ccd1c1; border-radius: 5px; background: #fbfbf5; color: var(--pasapp-ink); font-size: 10px; }
+.add-item-form select {
+  min-width: 118px; height: 40px; padding: 0 8px;
+  border: 1px solid #ccd1c1; border-radius: 5px; background: #fbfbf5;
+  color: #354032; font-size: 9px;
+}
+.backpack-item-copy { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: space-between; gap: 8px; }
+.backpack-item-copy > span { min-width: 0; }
+.backpack-item-copy small { flex: 0 0 auto; color: #6d7764; font-size: 8px; text-decoration: none; }
 .add-item-form input::placeholder { color: #818979; }
 .add-item-form button { width: 40px; border: 0; border-radius: 5px; background: var(--pasapp-forest); color: white; font-size: 21px; cursor: pointer; }
 .local-note { margin: 12px 0 0; color: #737b69; font-size: 8px; }
@@ -341,6 +349,9 @@ main { padding-bottom: 56px; }
   .backpack-panel { padding: 18px; }
   .backpack-eyebrow { margin-top: 24px; }
   .backpack-panel h2 { font-size: 24px; }
+  .add-item-form { flex-wrap: wrap; }
+  .add-item-form select { width: 100%; }
+  .backpack-item-copy { align-items: flex-start; flex-direction: column; gap: 2px; }
   .territory-panel { align-items: flex-start; flex-direction: column; gap: 16px; margin-top: 48px; padding: 19px; }
   .territory-copy h2 { font-size: 22px; }
   .site-footer { align-items: flex-start; flex-direction: column; gap: 12px; padding: 22px 0 88px; }
