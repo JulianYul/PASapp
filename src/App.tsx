@@ -485,7 +485,7 @@ export default function App() {
                       className="remove-item"
                       type="button"
                       onClick={() => removeItem(item.id)}
-                      aria-label={t("removeItem", { item: item.label })}
+                      aria-label={t("removeItem", { item: item.translationKey ? t(item.translationKey) : item.label })}
                     >×</button>
                   </li>
                 ))}
