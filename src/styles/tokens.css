@@ -141,6 +141,9 @@ main { padding-bottom: 56px; }
 .status-banner p { flex: 1; margin: 0; color: #68614f; font-size: 11px; line-height: 1.5; }
 .status-banner p strong { color: #4c4638; }
 .status-banner a { color: #62512d; font-size: 10px; font-weight: 750; text-decoration: none; white-space: nowrap; }
+.status-source-links { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.status-source-links a { color: #62512d; font-size: 10px; font-weight: 750; text-decoration: none; white-space: nowrap; }
+.status-source-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .section-block { padding-top: 64px; }
 .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
 .eyebrow-dark { margin-bottom: 8px; color: var(--pasapp-olive); }
@@ -322,6 +325,8 @@ main { padding-bottom: 56px; }
   .status-banner { align-items: flex-start; gap: 8px; margin-top: 13px; padding: 11px; }
   .status-banner p { font-size: 9px; }
   .status-banner a { max-width: 90px; font-size: 8px; line-height: 1.4; white-space: normal; }
+  .status-source-links { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .status-source-links a { max-width: 100%; font-size: 8px; line-height: 1.4; white-space: normal; }
   .section-block { padding-top: 43px; }
   .section-heading { align-items: flex-start; flex-direction: column; gap: 8px; margin-bottom: 15px; }
   .section-heading h2 { font-size: 27px; }
