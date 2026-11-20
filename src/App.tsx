@@ -223,16 +223,26 @@ export default function App() {
             </article>
 
             <div className="guide-list">
-              <div className="guide-list-item">
+              <a
+                className="guide-list-item guide-list-link"
+                href="https://webinfantil.proteccioncivil.es/documents/20121/0/08-Inundaciones_accesible.pdf/9b11b38f-447a-5eea-38bd-088def20096f"
+                target="_blank"
+                rel="noreferrer"
+              >
                 <span className="guide-list-number">02</span>
-                <div><h3>{t("guideFloodTitle")}</h3><p>{t("verifiedContentPending")}</p></div>
-                <span className="guide-lock" aria-label={t("comingSoon")}>↗</span>
-              </div>
-              <div className="guide-list-item">
+                <div><h3>{t("guideFloodTitle")}</h3><p>{t("guideFloodSource")}</p></div>
+                <span className="guide-lock" aria-hidden="true">↗</span>
+              </a>
+              <a
+                className="guide-list-item guide-list-link"
+                href="https://www.cruzroja.es/guiaprevencion/primeros-auxilios.html"
+                target="_blank"
+                rel="noreferrer"
+              >
                 <span className="guide-list-number">03</span>
-                <div><h3>{t("guideFirstAidTitle")}</h3><p>{t("verifiedContentPending")}</p></div>
-                <span className="guide-lock" aria-label={t("comingSoon")}>↗</span>
-              </div>
+                <div><h3>{t("guideFirstAidTitle")}</h3><p>{t("guideFirstAidSource")}</p></div>
+                <span className="guide-lock" aria-hidden="true">↗</span>
+              </a>
             </div>
             <p className="source-note">{t("sourceConsulted")}</p>
           </div>
