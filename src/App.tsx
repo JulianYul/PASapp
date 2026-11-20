@@ -2,14 +2,37 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
-type ChecklistItem = { id: string; label: string; done: boolean };
+type ChecklistItem = {
+  id: string;
+  label: string;
+  done: boolean;
+  translationKey?: string;
+};
+
+const standardItems: ChecklistItem[] = [
+  "backpackWater",
+  "backpackFood",
+  "backpackFlashlight",
+  "backpackRadio",
+  "backpackBatteries",
+  "backpackFirstAid",
+  "backpackMedication",
+  "backpackDocuments",
+  "backpackCharger",
+  "backpackHygiene",
+].map((translationKey) => ({
+  id: translationKey,
+  label: "",
+  done: false,
+  translationKey,
+}));
 
 const storageKey = "pasapp.backpack.v1";
 
 function readChecklist(): ChecklistItem[] {
   try {
     const saved = localStorage.getItem(storageKey);
-    if (!saved) return [];
+    if (!saved) return standardItems;
     const parsed: unknown = JSON.parse(saved);
     if (!Array.isArray(parsed)) return [];
     return parsed.filter(
@@ -18,7 +41,8 @@ function readChecklist(): ChecklistItem[] {
         item !== null &&
         typeof item.id === "string" &&
         typeof item.label === "string" &&
-        typeof item.done === "boolean",
+        typeof item.done === "boolean" &&
+        (item.translationKey === undefined || typeof item.translationKey === "string"),
     );
   } catch {
     return [];
@@ -267,7 +291,7 @@ export default function App() {
                         onChange={() => toggleItem(item.id)}
                       />
                       <span className="custom-checkbox" aria-hidden="true">{item.done ? "✓" : ""}</span>
-                      <span>{item.label}</span>
+                      <span>{item.translationKey ? t(item.translationKey) : item.label}</span>
                     </label>
                     <button
                       className="remove-item"
@@ -293,7 +317,24 @@ export default function App() {
               />
               <button type="submit" aria-label={t("addItem")}>+</button>
             </form>
+            <button
+              className="print-list-button"
+              type="button"
+              onClick={() => window.print()}
+            >
+              {t("printList")}
+            </button>
             <p className="local-note"><span aria-hidden="true">⌑</span> {t("localStorageNote")}</p>
+            <p className="backpack-source">
+              {t("backpackSource")}{" "}
+              <a
+                href="https://ficheros.proteccioncivil.es/unidadesFormativas/Plan_Familiar_Emergencias_Creacion_propia_UnidadPsicologiaDGPCYE.pdf"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("readBackpackSource")}
+              </a>
+            </p>
           </aside>
         </section>
 
