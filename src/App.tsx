@@ -2,11 +2,17 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
+const checklistCategories = [
+  "general", "children", "olderAdult", "accessibility", "health", "pets",
+] as const;
+type ChecklistCategory = (typeof checklistCategories)[number];
+
 type ChecklistItem = {
   id: string;
   label: string;
   done: boolean;
   translationKey?: string;
+  category?: ChecklistCategory;
 };
 
 const standardItems: ChecklistItem[] = [
@@ -26,6 +32,7 @@ const standardItems: ChecklistItem[] = [
   label: "",
   done: false,
   translationKey,
+  category: "general",
 }));
 
 const storageKey = "pasapp.backpack.v1";
@@ -110,7 +117,9 @@ function readChecklist(): ChecklistItem[] {
         typeof item.id === "string" &&
         typeof item.label === "string" &&
         typeof item.done === "boolean" &&
-        (item.translationKey === undefined || typeof item.translationKey === "string"),
+        (item.translationKey === undefined || typeof item.translationKey === "string") &&
+        (item.category === undefined ||
+          checklistCategories.includes(item.category as ChecklistCategory)),
     );
   } catch {
     return [];
@@ -122,6 +131,7 @@ export default function App() {
   const language = i18n.resolvedLanguage === "en" ? "en" : "es";
   const [items, setItems] = useState<ChecklistItem[]>(readChecklist);
   const [newItem, setNewItem] = useState("");
+  const [newItemCategory, setNewItemCategory] = useState<ChecklistCategory>("general");
   const [preferences, setPreferences] = useState<UserPreferences>(readPreferences);
   const [interestMunicipality, setInterestMunicipality] = useState("");
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
@@ -181,7 +191,7 @@ export default function App() {
     if (!label) return;
     setItems((current) => [
       ...current,
-      { id: crypto.randomUUID(), label, done: false },
+      { id: crypto.randomUUID(), label, done: false, category: newItemCategory },
     ]);
     setNewItem("");
   };
@@ -458,7 +468,10 @@ export default function App() {
                         onChange={() => toggleItem(item.id)}
                       />
                       <span className="custom-checkbox" aria-hidden="true">{item.done ? "✓" : ""}</span>
-                      <span>{item.translationKey ? t(item.translationKey) : item.label}</span>
+                      <span className="backpack-item-copy">
+                        <span>{item.translationKey ? t(item.translationKey) : item.label}</span>
+                        <small>{t(`backpackCategory_${item.category ?? "general"}`)}</small>
+                      </span>
                     </label>
                     <button
                       className="remove-item"
@@ -475,6 +488,18 @@ export default function App() {
 
             <form className="add-item-form" onSubmit={addItem}>
               <label className="visually-hidden" htmlFor="new-backpack-item">{t("newItemLabel")}</label>
+              <select
+                id="backpack-category"
+                value={newItemCategory}
+                onChange={(event) => setNewItemCategory(event.target.value as ChecklistCategory)}
+                aria-label={t("backpackCategoryLabel")}
+              >
+                {checklistCategories.map((category) => (
+                  <option key={category} value={category}>
+                    {t(`backpackCategory_${category}`)}
+                  </option>
+                ))}
+              </select>
               <input
                 id="new-backpack-item"
                 value={newItem}
