@@ -2,14 +2,112 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
-type ChecklistItem = { id: string; label: string; done: boolean };
+const checklistCategories = [
+  "general", "children", "olderAdult", "accessibility", "health", "pets",
+] as const;
+type ChecklistCategory = (typeof checklistCategories)[number];
+
+type ChecklistItem = {
+  id: string;
+  label: string;
+  done: boolean;
+  translationKey?: string;
+  category?: ChecklistCategory;
+};
+
+const standardItems: ChecklistItem[] = [
+  "backpackWater",
+  "backpackFood",
+  "backpackFlashlight",
+  "backpackRadio",
+  "backpackBatteries",
+  "backpackCash",
+  "backpackFirstAid",
+  "backpackMedication",
+  "backpackDocuments",
+  "backpackCharger",
+  "backpackHygiene",
+].map((translationKey) => ({
+  id: translationKey,
+  label: "",
+  done: false,
+  translationKey,
+  category: "general",
+}));
 
 const storageKey = "pasapp.backpack.v1";
+
+const preferencesStorageKey = "pasapp.preferences.v1";
+const municipalities = [
+  "Abanilla", "Abarán", "Águilas", "Albudeite", "Alcantarilla", "Aledo",
+  "Alguazas", "Alhama de Murcia", "Archena", "Beniel", "Blanca", "Bullas",
+  "Calasparra", "Campos del Río", "Caravaca de la Cruz", "Cartagena",
+  "Cehegín", "Ceutí", "Cieza", "Fortuna", "Fuente Álamo de Murcia", "Jumilla",
+  "La Unión", "Las Torres de Cotillas", "Librilla", "Lorca", "Lorquí",
+  "Los Alcázares", "Mazarrón", "Molina de Segura", "Moratalla", "Mula",
+  "Murcia", "Ojós", "Pliego", "Puerto Lumbreras", "Ricote", "San Javier",
+  "San Pedro del Pinatar", "Santomera", "Torre-Pacheco", "Totana", "Ulea",
+  "Villanueva del Río Segura", "Yecla",
+] as const;
+
+const riskTypeIds = [
+  "flood", "fire", "weather", "earthquake", "general", "prevention",
+] as const;
+
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+};
+
+type UserPreferences = {
+  primaryMunicipality: string;
+  interestMunicipalities: string[];
+  riskTypes: string[];
+};
+
+const defaultPreferences: UserPreferences = {
+  primaryMunicipality: "",
+  interestMunicipalities: [],
+  riskTypes: [],
+};
+
+function readPreferences(): UserPreferences {
+  try {
+    const saved = localStorage.getItem(preferencesStorageKey);
+    if (!saved) return defaultPreferences;
+    const parsed: unknown = JSON.parse(saved);
+    if (typeof parsed !== "object" || parsed === null) return defaultPreferences;
+    const value = parsed as Record<string, unknown>;
+    return {
+      primaryMunicipality:
+        typeof value.primaryMunicipality === "string" &&
+        municipalities.includes(value.primaryMunicipality as (typeof municipalities)[number])
+          ? value.primaryMunicipality
+          : "",
+      interestMunicipalities: Array.isArray(value.interestMunicipalities)
+        ? value.interestMunicipalities.filter(
+            (place): place is string =>
+              typeof place === "string" &&
+              municipalities.includes(place as (typeof municipalities)[number]),
+          )
+        : [],
+      riskTypes: Array.isArray(value.riskTypes)
+        ? value.riskTypes.filter(
+            (risk): risk is string =>
+              typeof risk === "string" &&
+              riskTypeIds.includes(risk as (typeof riskTypeIds)[number]),
+          )
+        : [],
+    };
+  } catch {
+    return defaultPreferences;
+  }
+}
 
 function readChecklist(): ChecklistItem[] {
   try {
     const saved = localStorage.getItem(storageKey);
-    if (!saved) return [];
+    if (!saved) return standardItems;
     const parsed: unknown = JSON.parse(saved);
     if (!Array.isArray(parsed)) return [];
     return parsed.filter(
@@ -18,7 +116,10 @@ function readChecklist(): ChecklistItem[] {
         item !== null &&
         typeof item.id === "string" &&
         typeof item.label === "string" &&
-        typeof item.done === "boolean",
+        typeof item.done === "boolean" &&
+        (item.translationKey === undefined || typeof item.translationKey === "string") &&
+        (item.category === undefined ||
+          checklistCategories.includes(item.category as ChecklistCategory)),
     );
   } catch {
     return [];
@@ -30,6 +131,10 @@ export default function App() {
   const language = i18n.resolvedLanguage === "en" ? "en" : "es";
   const [items, setItems] = useState<ChecklistItem[]>(readChecklist);
   const [newItem, setNewItem] = useState("");
+  const [newItemCategory, setNewItemCategory] = useState<ChecklistCategory>("general");
+  const [preferences, setPreferences] = useState<UserPreferences>(readPreferences);
+  const [interestMunicipality, setInterestMunicipality] = useState("");
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   useEffect(() => {
@@ -45,12 +150,34 @@ export default function App() {
   }, [items]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(preferencesStorageKey, JSON.stringify(preferences));
+    } catch {
+      // Preferences remain usable for this session if browser storage is unavailable.
+    }
+  }, [preferences]);
+
+  useEffect(() => {
     const updateOnline = () => setIsOnline(navigator.onLine);
     window.addEventListener("online", updateOnline);
     window.addEventListener("offline", updateOnline);
     return () => {
       window.removeEventListener("online", updateOnline);
       window.removeEventListener("offline", updateOnline);
+    };
+  }, []);
+
+  useEffect(() => {
+    const captureInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    const clearInstallPrompt = () => setInstallPrompt(null);
+    window.addEventListener("beforeinstallprompt", captureInstallPrompt);
+    window.addEventListener("appinstalled", clearInstallPrompt);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", captureInstallPrompt);
+      window.removeEventListener("appinstalled", clearInstallPrompt);
     };
   }, []);
 
@@ -64,7 +191,7 @@ export default function App() {
     if (!label) return;
     setItems((current) => [
       ...current,
-      { id: crypto.randomUUID(), label, done: false },
+      { id: crypto.randomUUID(), label, done: false, category: newItemCategory },
     ]);
     setNewItem("");
   };
@@ -79,6 +206,81 @@ export default function App() {
 
   const removeItem = (id: string) => {
     setItems((current) => current.filter((item) => item.id !== id));
+  };
+
+  const addInterestMunicipality = (municipality: string) => {
+    setInterestMunicipality("");
+    if (!municipality) return;
+    setPreferences((current) => {
+      if (
+        municipality === current.primaryMunicipality ||
+        current.interestMunicipalities.includes(municipality)
+      ) {
+        return current;
+      }
+      return {
+        ...current,
+        interestMunicipalities: [...current.interestMunicipalities, municipality],
+      };
+    });
+  };
+
+  const removeInterestMunicipality = (municipality: string) => {
+    setPreferences((current) => ({
+      ...current,
+      interestMunicipalities: current.interestMunicipalities.filter(
+        (place) => place !== municipality,
+      ),
+    }));
+  };
+
+  const toggleRiskType = (riskType: string) => {
+    setPreferences((current) => ({
+      ...current,
+      riskTypes: current.riskTypes.includes(riskType)
+        ? current.riskTypes.filter((risk) => risk !== riskType)
+        : [...current.riskTypes, riskType],
+    }));
+  };
+
+  const clearLocalData = () => {
+    if (!window.confirm(t("confirmClearLocalData"))) return;
+    localStorage.removeItem(storageKey);
+    localStorage.removeItem(preferencesStorageKey);
+    setItems([]);
+    setPreferences(defaultPreferences);
+  };
+
+  const installApp = async () => {
+    if (!installPrompt) return;
+    try {
+      await installPrompt.prompt();
+      await installPrompt.userChoice;
+    } finally {
+      setInstallPrompt(null);
+    }
+  };
+
+  const exportLocalData = () => {
+    const exportData = {
+      app: "PASapp",
+      formatVersion: 1,
+      exportedAt: new Date().toISOString(),
+      storageScope: language === "es"
+        ? "Este archivo contiene solo datos guardados localmente en este dispositivo."
+        : "This file contains data saved locally on this device only.",
+      backpack: items,
+      preferences,
+    };
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `pasapp-local-data-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (
@@ -96,6 +298,7 @@ export default function App() {
           <a className="nav-link" href="#guias">{t("navGuides")}</a>
           <a className="nav-link" href="#mochila">{t("navBackpack")}</a>
           <a className="nav-link" href="#territorio">{t("navTerritory")}</a>
+          <a className="nav-link" href="#mi-espacio">{t("navSpace")}</a>
         </nav>
 
         <div className="header-actions">
@@ -153,10 +356,18 @@ export default function App() {
 
         <section className="status-banner" aria-label={t("dataStatus")}>
           <span className="status-icon" aria-hidden="true">i</span>
-          <p><strong>{t("statusTitle")}</strong> {t("statusText")}</p>
-          <a href="https://www.112rmurcia.es/" target="_blank" rel="noreferrer">
-            {t("officialChannel")} <span aria-hidden="true">↗</span>
-          </a>
+          <p><strong>{t("statusTitle")}</strong> {isOnline ? t("statusText") : t("offlineStatusText")}</p>
+          <div className="status-source-links" aria-label={t("officialSources")}>
+            <a href="https://www.112rmurcia.es/" target="_blank" rel="noreferrer">
+              {t("official112Short")} <span aria-hidden="true">↗</span>
+            </a>
+            <a href="https://www.aemet.es/es/eltiempo/prediccion/avisos?k=mur&p=" target="_blank" rel="noreferrer">
+              {t("aemetWarnings")} <span aria-hidden="true">↗</span>
+            </a>
+            <a href="https://webinfantil.proteccioncivil.es/recomendaciones" target="_blank" rel="noreferrer">
+              {t("civilProtectionGuidance")} <span aria-hidden="true">↗</span>
+            </a>
+          </div>
         </section>
 
         <section className="section-block" aria-labelledby="start-title">
@@ -223,16 +434,26 @@ export default function App() {
             </article>
 
             <div className="guide-list">
-              <div className="guide-list-item">
+              <a
+                className="guide-list-item guide-list-link"
+                href="https://webinfantil.proteccioncivil.es/documents/20121/0/08-Inundaciones_accesible.pdf/9b11b38f-447a-5eea-38bd-088def20096f"
+                target="_blank"
+                rel="noreferrer"
+              >
                 <span className="guide-list-number">02</span>
-                <div><h3>{t("guideFloodTitle")}</h3><p>{t("verifiedContentPending")}</p></div>
-                <span className="guide-lock" aria-label={t("comingSoon")}>↗</span>
-              </div>
-              <div className="guide-list-item">
+                <div><h3>{t("guideFloodTitle")}</h3><p>{t("guideFloodSource")}</p></div>
+                <span className="guide-lock" aria-hidden="true">↗</span>
+              </a>
+              <a
+                className="guide-list-item guide-list-link"
+                href="https://www.cruzroja.es/guiaprevencion/primeros-auxilios.html"
+                target="_blank"
+                rel="noreferrer"
+              >
                 <span className="guide-list-number">03</span>
-                <div><h3>{t("guideFirstAidTitle")}</h3><p>{t("verifiedContentPending")}</p></div>
-                <span className="guide-lock" aria-label={t("comingSoon")}>↗</span>
-              </div>
+                <div><h3>{t("guideFirstAidTitle")}</h3><p>{t("guideFirstAidSource")}</p></div>
+                <span className="guide-lock" aria-hidden="true">↗</span>
+              </a>
             </div>
             <p className="source-note">{t("sourceConsulted")}</p>
           </div>
@@ -257,13 +478,16 @@ export default function App() {
                         onChange={() => toggleItem(item.id)}
                       />
                       <span className="custom-checkbox" aria-hidden="true">{item.done ? "✓" : ""}</span>
-                      <span>{item.label}</span>
+                      <span className="backpack-item-copy">
+                        <span>{item.translationKey ? t(item.translationKey) : item.label}</span>
+                        <small>{t(`backpackCategory_${item.category ?? "general"}`)}</small>
+                      </span>
                     </label>
                     <button
                       className="remove-item"
                       type="button"
                       onClick={() => removeItem(item.id)}
-                      aria-label={t("removeItem", { item: item.label })}
+                      aria-label={t("removeItem", { item: item.translationKey ? t(item.translationKey) : item.label })}
                     >×</button>
                   </li>
                 ))}
@@ -274,6 +498,18 @@ export default function App() {
 
             <form className="add-item-form" onSubmit={addItem}>
               <label className="visually-hidden" htmlFor="new-backpack-item">{t("newItemLabel")}</label>
+              <select
+                id="backpack-category"
+                value={newItemCategory}
+                onChange={(event) => setNewItemCategory(event.target.value as ChecklistCategory)}
+                aria-label={t("backpackCategoryLabel")}
+              >
+                {checklistCategories.map((category) => (
+                  <option key={category} value={category}>
+                    {t(`backpackCategory_${category}`)}
+                  </option>
+                ))}
+              </select>
               <input
                 id="new-backpack-item"
                 value={newItem}
@@ -283,7 +519,24 @@ export default function App() {
               />
               <button type="submit" aria-label={t("addItem")}>+</button>
             </form>
+            <button
+              className="print-list-button"
+              type="button"
+              onClick={() => window.print()}
+            >
+              {t("printList")}
+            </button>
             <p className="local-note"><span aria-hidden="true">⌑</span> {t("localStorageNote")}</p>
+            <p className="backpack-source">
+              {t("backpackSource")}{" "}
+              <a
+                href="https://ficheros.proteccioncivil.es/unidadesFormativas/Plan_Familiar_Emergencias_Creacion_propia_UnidadPsicologiaDGPCYE.pdf"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("readBackpackSource")}
+              </a>
+            </p>
           </aside>
         </section>
 
@@ -296,6 +549,110 @@ export default function App() {
           <div className="territory-status">
             <span className="territory-pin" aria-hidden="true">⌖</span>
             <span>{t("territoryStatus")}</span>
+          </div>
+        </section>
+
+        <section className="space-panel" id="mi-espacio" aria-labelledby="space-title">
+          <div className="section-heading space-heading">
+            <div>
+              <p className="eyebrow eyebrow-dark">{t("spaceEyebrow")}</p>
+              <h2 id="space-title">{t("spaceTitle")}</h2>
+            </div>
+            <p className="section-aside">{t("spaceDescription")}</p>
+          </div>
+
+          <div className="preferences-grid">
+            <div className="preference-field">
+              <label htmlFor="primary-municipality">{t("primaryMunicipality")}</label>
+              <select
+                id="primary-municipality"
+                value={preferences.primaryMunicipality}
+                onChange={(event) =>
+                  setPreferences((current) => ({
+                    ...current,
+                    primaryMunicipality: event.target.value,
+                    interestMunicipalities: current.interestMunicipalities.filter(
+                      (place) => place !== event.target.value,
+                    ),
+                  }))
+                }
+              >
+                <option value="">{t("chooseMunicipality")}</option>
+                {municipalities.map((municipality) => (
+                  <option key={municipality} value={municipality}>{municipality}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="preference-field">
+              <label htmlFor="interest-municipality">{t("interestMunicipalities")}</label>
+              <div className="interest-add-row">
+                <select
+                  id="interest-municipality"
+                  value={interestMunicipality}
+                  onChange={(event) => addInterestMunicipality(event.target.value)}
+                >
+                  <option value="">{t("chooseMunicipality")}</option>
+                  {municipalities
+                    .filter(
+                      (municipality) =>
+                        municipality !== preferences.primaryMunicipality &&
+                        !preferences.interestMunicipalities.includes(municipality),
+                    )
+                    .map((municipality) => (
+                      <option key={municipality} value={municipality}>{municipality}</option>
+                    ))}
+                </select>
+              </div>
+              {preferences.interestMunicipalities.length > 0 && (
+                <ul className="territory-chip-list">
+                  {preferences.interestMunicipalities.map((municipality) => (
+                    <li key={municipality}>
+                      <span>{municipality}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeInterestMunicipality(municipality)}
+                        aria-label={t("removeMunicipality", { municipality })}
+                      >×</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+
+          <fieldset className="risk-preferences">
+            <legend>{t("notificationTopics")}</legend>
+            <p>{t("notificationsNotActive")}</p>
+            <div className="risk-preference-list">
+              {riskTypeIds.map((riskType) => (
+                <label key={riskType}>
+                  <input
+                    type="checkbox"
+                    checked={preferences.riskTypes.includes(riskType)}
+                    onChange={() => toggleRiskType(riskType)}
+                  />
+                  <span>{t(`riskType_${riskType}`)}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="space-footer">
+            <p>{t("localPreferencesNote")}</p>
+            <div className="privacy-actions">
+              {installPrompt && (
+                <button className="install-local-button" type="button" onClick={() => void installApp()}>
+                  {t("installApp")}
+                </button>
+              )}
+              <button className="export-local-button" type="button" onClick={exportLocalData}>
+                {t("exportLocalData")}
+              </button>
+              <button className="clear-local-button" type="button" onClick={clearLocalData}>
+                {t("clearLocalData")}
+              </button>
+            </div>
           </div>
         </section>
       </main>
@@ -316,6 +673,7 @@ export default function App() {
         <a className="mobile-nav-item" href="#guias"><span aria-hidden="true">≡</span>{t("navGuides")}</a>
         <a className="mobile-nav-item" href="#mochila"><span aria-hidden="true">✓</span>{t("navBackpack")}</a>
         <a className="mobile-nav-item" href="#territorio"><span aria-hidden="true">⌖</span>{t("navTerritory")}</a>
+        <a className="mobile-nav-item" href="#mi-espacio"><span aria-hidden="true">◌</span>{t("navSpace")}</a>
       </nav>
     </div>
   );
