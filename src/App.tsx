@@ -266,7 +266,9 @@ export default function App() {
       app: "PASapp",
       formatVersion: 1,
       exportedAt: new Date().toISOString(),
-      storageScope: "This file contains data saved locally on this device only.",
+      storageScope: language === "es"
+        ? "Este archivo contiene solo datos guardados localmente en este dispositivo."
+        : "This file contains data saved locally on this device only.",
       backpack: items,
       preferences,
     };
